@@ -1,8 +1,85 @@
-# Android GUI Agent (Bootstrap)
+# Android GUI Agent Platform
 
-This repository contains the executable bootstrap for the formal work plan in `.sisyphus/plans/android-gui-agent.md`.
+Enterprise-grade bootstrap for a reproducible Android GUI Agent training pipeline on Linux and remote GPU environments (including Vast.ai).
 
-Note: current VRAM benchmark and grounding baseline are bootstrap smoke artifacts. They validate pipeline wiring, not model quality.
+## Executive Summary
+
+This repository provides a production-oriented workflow to:
+
+1. Download and validate open GUI datasets
+2. Convert raw annotations to multimodal SFT JSONL
+3. Split datasets deterministically (train/val/test)
+4. Fine-tune Qwen-VL style models with ms-swift
+5. Track experiments with Weights & Biases
+6. Run the full pipeline via Docker in one command
+
+The project emphasizes repeatability, traceability, and operational safety over ad-hoc experimentation.
+
+## Scope
+
+In scope:
+
+- Linux-first execution model
+- Open-data bootstrap and data quality checks
+- SFT training orchestration (`ms-swift`)
+- Docker/Vast.ai one-click training path
+- Basic grounding evaluation and smoke checks
+
+Out of scope (current stage):
+
+- Full RL/online policy optimization
+- Production API serving stack
+- Multi-tenant scheduling and quota control
+
+## Architecture
+
+```text
+Open Data -> Conversion -> Validation -> Split -> Training -> Evaluation -> Reports
+             (JSONL)      (schema+sem)   (deterministic)   (swift)   (metrics)
+```
+
+Key design decisions:
+
+- Deterministic artifacts (`ensure_ascii=True`, line-by-line JSONL)
+- Explicit semantic validation of action payloads
+- Dataset split reproducibility using hash + seed manifest
+- Dockerized execution for environment parity
+
+## Repository Structure
+
+```text
+android_gui_agent/
+  data_collection/          # screenshot/record/annotate utilities
+  dataset/                  # action space, schema validator, SFT builder
+  environment/              # emulator and gRPC health checks
+  evaluation/               # grounding metrics
+  inference/                # inference stub
+  training/                 # ms-swift command assembly
+  configs/                  # training presets (12GB / 24GB)
+
+scripts/
+  download_datasets.sh      # Linux dataset bootstrap
+  prepare_open_data_fast.py # parquet -> JSONL + image extraction
+  split_dataset.py          # deterministic train/val/test split
+  docker_run_all.sh         # one-shot pipeline inside container
+
+docs/
+  PROJECT_RUNBOOK.md        # full operational runbook
+  dataset_download_guide.md # dataset acquisition + licensing notes
+```
+
+## Platform Requirements
+
+Mandatory:
+
+- Linux host (Ubuntu 22.04+ recommended)
+- Python 3.11+
+- Git + Git LFS
+
+For GPU training:
+
+- NVIDIA GPU + CUDA runtime
+- Docker + NVIDIA Container Toolkit (for containerized flow)
 
 ## Installation
 
@@ -10,74 +87,38 @@ Note: current VRAM benchmark and grounding baseline are bootstrap smoke artifact
 pip install -r requirements.txt
 ```
 
-Optional conda setup:
+Optional conda flow:
 
 ```bash
 conda env create -f environment.yml
 conda activate android-gui-agent
 ```
 
-## Quick Checks
+## Quick Start (Linux)
+
+### 1) Baseline health
 
 ```bash
 python -m pytest -q
+python scripts/check_datasets.py
 python scripts/check_android_env.py --soft-fail
-python scripts/benchmark_vram.py --model Qwen/Qwen2.5-VL-3B-Instruct --ranks 16,32,64,128
-python -m android_gui_agent.dataset.validator --input android_gui_agent/data/sft/sample_data.jsonl
-python -m android_gui_agent.evaluation.grounding --predictions android_gui_agent/evaluation/baselines/random.json --ground_truth android_gui_agent/evaluation/test_sets/test_20.json --output reports/eval_report.json
-python scripts/smoke_gradio.py
-python scripts/run_wave.py --wave all
+```
+
+### 2) Download datasets
+
+```bash
+bash scripts/download_datasets.sh
 python scripts/check_datasets.py
 ```
 
-`scripts/smoke_gradio.py` defaults to soft-skip when `gradio`/`gradio_client` are not installed.
-Use strict mode to fail hard:
+### 3) Prepare and validate training data
 
 ```bash
-python scripts/smoke_gradio.py --strict
-```
-
-## ms-swift Dry Run
-
-```bash
-python -m android_gui_agent.training.train \
-  --config android_gui_agent/configs/train_12gb.yaml \
-  --data android_gui_agent/data/sft/sample_data.jsonl \
-  --max_steps 1 \
-  --dataset-limit 5 \
-  --dry-run
-```
-
-## AndroidWorld Setup
-
-Use the official-source instructions in `android_gui_agent/environment/setup_androidworld.md`.
-
-## Windows One-Click Dataset Bootstrap
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/datasets_one_click.ps1
-```
-
-By default this one-click flow skips `google-research` sync on Windows for stability.
-If you explicitly want AITW sync from google-research:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/datasets_one_click.ps1 -IncludeGoogleResearch
-```
-## Open Dataset Pipeline (ScreenSpot)
-
-After LFS download completes:
-
-```powershell
 python scripts/prepare_open_data_fast.py \
   --input data/open/raw/screenspot/data \
   --image-root data/open/raw/screenspot \
   --output data/open/converted/screenspot_train.jsonl \
   --max-samples 1000
-
-python -m android_gui_agent.dataset.validator \
-  --input data/open/converted/screenspot_train.jsonl \
-  --check-images --max-records 200
 
 python scripts/split_dataset.py \
   --input data/open/converted/screenspot_train.jsonl \
@@ -86,26 +127,52 @@ python scripts/split_dataset.py \
 
 python -m android_gui_agent.dataset.validator \
   --input data/open/splits/train.jsonl \
-  --check-images --max-records 100
+  --check-images --max-records 200
 ```
 
-## Further Reading
+### 4) Training dry-run
 
-- `docs/PROJECT_RUNBOOK.md`
-- `docs/dataset_download_guide.md`
-- `docs/existing_datasets.md`
-- `android_gui_agent/AGENTS.md`
-- `scripts/AGENTS.md`
+```bash
+python -m android_gui_agent.training.train \
+  --config android_gui_agent/configs/train_24gb.yaml \
+  --data data/open/splits/train.jsonl \
+  --max_steps 1 \
+  --dataset-limit 50 \
+  --dry-run
+```
 
-## Vast.ai Docker One-Click (Download -> Prepare -> Split -> Train + W&B)
+## Experiment Tracking (W&B)
 
-Build image:
+Use environment variables (recommended with local `.env` loading in shell):
+
+```bash
+export WANDB_API_KEY=your_key
+export WANDB_PROJECT=android-gui-agent
+export WANDB_RUN_NAME=exp-001
+```
+
+Run training with reporting:
+
+```bash
+python -m android_gui_agent.training.train \
+  --config android_gui_agent/configs/train_24gb.yaml \
+  --data data/open/splits/train.jsonl \
+  --max_steps 200 \
+  --dataset-limit 500 \
+  --report-to wandb \
+  --wandb-project android-gui-agent \
+  --run-name exp-001
+```
+
+## Docker and Vast.ai Operations
+
+### Build image
 
 ```bash
 docker build -f Dockerfile.vast -t qwen-gui-agent:vast .
 ```
 
-Run all steps in one container:
+### One-command end-to-end execution
 
 ```bash
 docker run --gpus all --rm -it \
@@ -117,24 +184,75 @@ docker run --gpus all --rm -it \
   -e RUN_TRAIN=1 \
   -e MAX_SAMPLES=1000 \
   -e TRAIN_MAX_STEPS=50 \
+  -e DATASET_LIMIT=200 \
   -v $(pwd):/workspace/QwenFineTune \
   qwen-gui-agent:vast
 ```
 
-Compose option:
+### Compose option
 
 ```bash
-WANDB_API_KEY=xxx docker compose -f docker-compose.vast.yml up --build
+WANDB_API_KEY=xxxxx docker compose -f docker-compose.vast.yml up --build
 ```
 
-If you want dry-run training in container:
+## Governance and Reproducibility
+
+- Deterministic split manifests saved to `data/open/splits/splits.json`
+- Conversion metadata saved to `data/open/converted/conversion_info.json`
+- Validation enforces schema and action semantics
+- Test suite required before major pipeline changes
+
+## Quality Gates
+
+Before merging or launching long training runs:
 
 ```bash
-docker run --gpus all --rm -it \
-  --entrypoint bash \
-  -e RUN_TRAIN=1 \
-  -e TRAIN_MAX_STEPS=1 \
-  -e DATASET_LIMIT=50 \
-  -v $(pwd):/workspace/QwenFineTune \
-  qwen-gui-agent:vast -lc "python -m android_gui_agent.training.train --config android_gui_agent/configs/train_24gb.yaml --data data/open/splits/train.jsonl --max_steps 1 --dataset-limit 50 --dry-run --report-to wandb --wandb-project android-gui-agent --run-name vast-dryrun"
+python -m pytest -q
+python scripts/check_datasets.py
+python -m android_gui_agent.dataset.validator --input data/open/splits/train.jsonl --check-images --max-records 200
 ```
+
+## Troubleshooting
+
+### `Parquet files are Git LFS pointers`
+
+```bash
+git -C data/open/raw/screenspot lfs pull
+```
+
+### `ms-swift CLI not found`
+
+```bash
+pip install ms-swift
+python -c "import swift; print('ok')"
+```
+
+### W&B logs not visible
+
+Verify variables:
+
+```bash
+echo $WANDB_API_KEY
+echo $WANDB_PROJECT
+echo $WANDB_RUN_NAME
+```
+
+## Security Notes
+
+- Never commit real API keys
+- `.env` is ignored by `.gitignore`
+- Prefer short-lived credentials in hosted GPU environments
+
+## Documentation
+
+- `docs/PROJECT_RUNBOOK.md` (full operations)
+- `docs/README.md` (documentation index)
+- `docs/dataset_download_guide.md` (dataset + licensing)
+- `docs/existing_datasets.md` (dataset source overview)
+
+## References
+
+- AndroidWorld: https://github.com/google-research/android_world
+- ms-swift docs: https://swift.readthedocs.io/
+- Weights & Biases docs: https://docs.wandb.ai/
+- ScreenSpot dataset: https://huggingface.co/datasets/rootsautomation/ScreenSpot
