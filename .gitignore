@@ -43,3 +43,15 @@ data/open/splits/
 # Keep metadata docs if needed
 !data/open/meta/
 !data/open/meta/**
+
+# Local commit helper artifacts (session-generated)
+COMMIT_*.md
+EXECUTION_GUIDE_COMMITS.md
+__git_commit_script__.py
+execute_commits.py
+verify_commits.py
+verify_status.bat
+check_and_commit.ps1
+commit_all.bat
+scripts/commit_atomic_vastai.bat
+scripts/__commit_assets.bat
