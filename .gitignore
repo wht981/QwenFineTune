@@ -1,0 +1,45 @@
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# IDE/editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Runtime outputs
+output/
+checkpoints/
+reports/
+
+# Local/experimental planning artifacts
+.sisyphus/
+
+# Open dataset material (large/generated)
+data/open/raw/
+data/open/converted/
+data/open/splits/
+
+# Keep metadata docs if needed
+!data/open/meta/
+!data/open/meta/**
