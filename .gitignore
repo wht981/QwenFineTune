@@ -35,14 +35,8 @@ reports/
 # Local/experimental planning artifacts
 .sisyphus/
 
-# Open dataset material (large/generated)
-data/open/raw/
-data/open/converted/
-data/open/splits/
-
-# Keep metadata docs if needed
-!data/open/meta/
-!data/open/meta/**
+# Local data artifacts (not committed; regenerate via scripts)
+data/
 
 # Local commit helper artifacts (session-generated)
 COMMIT_*.md
@@ -55,3 +49,4 @@ check_and_commit.ps1
 commit_all.bat
 scripts/commit_atomic_vastai.bat
 scripts/__commit_assets.bat
+scripts/__commit_docs_cleanup.bat
