@@ -1,0 +1,27 @@
+services:
+  trainer-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: qwen-finetune:local
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - modelscope-cache:/root/.cache/modelscope
+      - hf-cache:/root/.cache/huggingface
+      - pip-cache:/root/.cache/pip
+    environment:
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    gpus: all
+    shm_size: "16gb"
+    stdin_open: true
+    tty: true
+    command: ["bash"]
+
+volumes:
+  modelscope-cache:
+  hf-cache:
+  pip-cache:

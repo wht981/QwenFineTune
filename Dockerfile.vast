@@ -1,0 +1,23 @@
+FROM pytorch/pytorch:2.2.2-cuda12.1-cudnn8-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    git-lfs \
+    ca-certificates \
+    && git lfs install \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace/QwenFineTune
+
+COPY requirements.txt /workspace/QwenFineTune/requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY . /workspace/QwenFineTune
+
+RUN chmod +x /workspace/QwenFineTune/scripts/docker_run_all.sh
+
+ENTRYPOINT ["/workspace/QwenFineTune/scripts/docker_run_all.sh"]

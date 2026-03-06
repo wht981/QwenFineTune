@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile.vast
+    image: qwen-gui-agent:vast
+    container_name: qwen-gui-agent-trainer
+    working_dir: /workspace/QwenFineTune
+    volumes:
+      - ./:/workspace/QwenFineTune
+    environment:
+      - DOWNLOAD_DATASETS=1
+      - PREPARE_DATA=1
+      - RUN_TRAIN=1
+      - MAX_SAMPLES=1000
+      - SPLIT_SEED=42
+      - MAX_VALIDATE_RECORDS=200
+      - TRAIN_MAX_STEPS=50
+      - DATASET_LIMIT=200
+      - TRAIN_CONFIG=android_gui_agent/configs/train_24gb.yaml
+      - WANDB_API_KEY=${WANDB_API_KEY:-}
+      - WANDB_PROJECT=${WANDB_PROJECT:-android-gui-agent}
+      - WANDB_RUN_NAME=${WANDB_RUN_NAME:-vast-train}
+      - WANDB_MODE=${WANDB_MODE:-online}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
