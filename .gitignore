@@ -48,5 +48,4 @@ verify_status.bat
 check_and_commit.ps1
 commit_all.bat
 scripts/commit_atomic_vastai.bat
-scripts/__commit_assets.bat
-scripts/__commit_docs_cleanup.bat
+scripts/__commit_*.bat
