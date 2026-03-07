@@ -197,6 +197,43 @@ python -m android_gui_agent.training.train \
   --run-name exp-open-001
 ```
 
+### 6.4 Inference with trained LoRA checkpoint
+
+After training, pick a checkpoint such as `output/train_24gb/checkpoint-200`:
+
+```bash
+python -m android_gui_agent.inference.infer \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200 \
+  --image path/to/screenshot.png \
+  --instruction "Tap settings" \
+  --output reports/predicted_action.json
+```
+
+Run Gradio demo in real inference mode:
+
+```bash
+python -m android_gui_agent.demo.app \
+  --no-dummy \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200
+```
+
+Run emulator control loop (prompt -> action -> adb execution):
+
+```bash
+python -m android_gui_agent.inference.emulator_agent \
+  --prompt "Open Settings and scroll down" \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200 \
+  --max-steps 8
+```
+
+Notes:
+- Requires a connected emulator/device in `adb devices`.
+- For multiple devices, pass `--device <serial>`.
+- Generated step screenshots are saved in `reports/emulator_agent/`.
+
 ---
 
 ## 7) Docker / Vast.ai End-to-End

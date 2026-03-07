@@ -195,6 +195,47 @@ docker run --gpus all --rm -it \
 WANDB_API_KEY=xxxxx docker compose -f docker-compose.vast.yml up --build
 ```
 
+## Use Fine-Tuned Checkpoints
+
+After LoRA training, use a generated checkpoint path such as
+`output/train_24gb/checkpoint-200` with the inference CLI:
+
+```bash
+python -m android_gui_agent.inference.infer \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200 \
+  --image path/to/screenshot.png \
+  --instruction "<your task instruction>" \
+  --output reports/predicted_action.json
+```
+
+Run demo UI with real model inference (not dummy mode):
+
+```bash
+python -m android_gui_agent.demo.app \
+  --no-dummy \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200
+```
+
+If you only need a smoke check without model loading, keep dummy mode on:
+
+```bash
+python -m android_gui_agent.demo.app --dummy
+```
+
+Control Android emulator with a prompt (agent loop):
+
+```bash
+python -m android_gui_agent.inference.emulator_agent \
+  --prompt "Open Settings and scroll down" \
+  --model Qwen/Qwen2.5-VL-3B-Instruct \
+  --adapter output/train_24gb/checkpoint-200 \
+  --max-steps 8
+```
+
+The loop runs: screenshot -> infer action JSON -> execute via adb. Screenshots are saved under `reports/emulator_agent/`.
+
 ## Governance and Reproducibility
 
 - Deterministic split manifests saved to `data/open/splits/splits.json`
