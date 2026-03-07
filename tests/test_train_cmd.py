@@ -28,8 +28,9 @@ def test_train_dry_run_builds_command(tmp_path: Path, monkeypatch) -> None:
     class Fake:
         returncode = 0
 
-    def fake_run(cmd, check):
-        captured["cmd"] = cmd
+    def fake_run(*args, **kwargs):
+        captured["cmd"] = args[0]
+        captured["check"] = kwargs.get("check")
         return Fake()
 
     monkeypatch.setattr(train.shutil, "which", lambda _: "swift")
@@ -52,6 +53,7 @@ def test_train_dry_run_builds_command(tmp_path: Path, monkeypatch) -> None:
 
     assert train.main() == 0
     cmd = captured["cmd"]
+    assert captured["check"] is False
     assert ("swift" in cmd) or ("swift.cli.sft" in cmd)
     assert "--eval_strategy" in cmd
     assert any(arg.endswith("#5") for arg in cmd)
