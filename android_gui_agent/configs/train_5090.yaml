@@ -1,0 +1,14 @@
+model: Qwen/Qwen2.5-VL-3B-Instruct
+train_type: lora
+torch_dtype: float16
+target_modules: all-linear
+lora_rank: 64
+lora_alpha: 128
+learning_rate: 1.0e-4
+num_train_epochs: 1
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+max_length: 2048
+max_pixels: 602112
+output_dir: output/train_5090
+warmup_ratio: 0.05
